@@ -46,6 +46,8 @@ float current_mA = 0.0;
 float power_mW = 0.0;
 float energy_kWh = 0.0;
 unsigned long lastEnergyMs = 0;
+unsigned long lastTempMs = 0;
+const unsigned long TEMP_INTERVAL_MS = 1000;
 
 void moveServoClean(int angle) {
   if (angle == lastServoAngle) return;  // Already in position -> do not re-pulse
@@ -199,6 +201,10 @@ void setup() {
   moveServoClean(UNLOCK_ANGLE);
 
   tempSensor.begin();
+  // Non-blocking DS18B20 reads so HTTP polling stays responsive (<10 ms)
+  tempSensor.setWaitForConversion(false);
+  tempSensor.requestTemperatures();
+  lastTempMs = millis();
   lastEnergyMs = millis();
 
   WiFi.softAP(AP_SSID, AP_PASS);
@@ -224,11 +230,15 @@ void loop() {
   reed1Closed = (digitalRead(REED_1_PIN) == LOW);
   reed2Closed = (digitalRead(REED_2_PIN) == LOW);
 
-  // 2. Read Temperature Sensor
-  tempSensor.requestTemperatures();
-  float t = tempSensor.getTempCByIndex(0);
-  if (t != DEVICE_DISCONNECTED_C) {
-    currentTempC = t;
+  // 2. Read Temperature Sensor (non-blocking, every 1s)
+  unsigned long now = millis();
+  if (now - lastTempMs >= TEMP_INTERVAL_MS) {
+    float t = tempSensor.getTempCByIndex(0);
+    if (t != DEVICE_DISCONNECTED_C) {
+      currentTempC = t;
+    }
+    tempSensor.requestTemperatures();
+    lastTempMs = now;
   }
   overTemp = (currentTempC >= MAX_TEMP_C);
 
@@ -244,7 +254,6 @@ void loop() {
   }
   power_mW = busVoltage * current_mA;
 
-  unsigned long now = millis();
   float dtSec = (now - lastEnergyMs) / 1000.0;
   lastEnergyMs = now;
   if (isCharging && dtSec > 0.0) {
@@ -255,5 +264,5 @@ void loop() {
   // 4. Actuate Relay, Servo & Buzzer
   applySafetyOutputs();
 
-  delay(50);
+  delay(5);
 }

@@ -5,6 +5,7 @@ aiosqlite
 python-dotenv
 pydantic
 numpy
+pandas>=2.0
 scikit-learn==1.9.1
 joblib
 pytest
