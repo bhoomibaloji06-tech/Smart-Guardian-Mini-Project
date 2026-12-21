@@ -221,3 +221,39 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# SQLite / Local Databases
+*.db
+*.sqlite
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Environment files
+.env.*
+!.env.example
+
+# ML large model weights & raw datasets (small < 2 MB .joblib models are allowed)
+*.pt
+*.pth
+*.h5
+*.onnx
+ml/data/raw/
+ml/data/**/*.csv
+
+# Frontend (React / Vite / Node)
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+
+# Hardware / Arduino / PlatformIO
+hardware/build/
+hardware/**/build/
+.pio/
+hardware/**/secrets.h
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
