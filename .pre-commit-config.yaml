@@ -1,0 +1,48 @@
+repos:
+  # 1. Universal Git, Conflict & Cross-OS Guards
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: no-commit-to-branch
+        args: ["--branch", "main"]
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-illegal-windows-names
+      - id: check-added-large-files
+        args: ["--maxkb=2000"]
+      - id: detect-private-key
+      - id: check-json
+      - id: check-yaml
+      - id: check-toml
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+
+  # 2. Backend & ML Python Linting + Formatting
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        files: ^(backend|ml)/
+        types_or: [python, pyi, jupyter]
+        args: ["--fix"]
+      - id: ruff-format
+        files: ^(backend|ml)/
+        types_or: [python, pyi, jupyter]
+
+  # 3. Frontend + Markdown/JSON/YAML Formatting via Prettier (excludes lockfiles)
+  - repo: https://github.com/rbubley/mirrors-prettier
+    rev: v3.10.3
+    hooks:
+      - id: prettier
+        files: ^(frontend/.*\.(js|jsx|ts|tsx|css|html|json|md|yml|yaml)|.*\.(md|json|yml|yaml))$
+        exclude: (^|/)package-lock\.json$|(^|/)pnpm-lock\.yaml$|(^|/)yarn\.lock$
+
+  # 4. Hardware Firmware Formatting (ESP32 .ino / .cpp / .h)
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v23.1.8
+    hooks:
+      - id: clang-format
+        files: ^hardware/.*\.(ino|cpp|hpp|c|h)$
+        types: [text]
