@@ -1,0 +1,149 @@
+{
+  "anomaly": {
+    "window_level": {
+      "thermal_warning": {
+        "tp": 445,
+        "fp": 37,
+        "fn": 11,
+        "tn": 4850,
+        "precision": 0.9232365145228216,
+        "recall": 0.9758771929824561,
+        "false_negative_rate": 0.02412280701754386,
+        "false_positive_rate": 0.007571107018620831
+      },
+      "current_warning": {
+        "tp": 96,
+        "fp": 7,
+        "fn": 12,
+        "tn": 5228,
+        "precision": 0.9320388349514563,
+        "recall": 0.8888888888888888,
+        "false_negative_rate": 0.1111111111111111,
+        "false_positive_rate": 0.0013371537726838587
+      },
+      "sensor_dropout": {
+        "tp": 59,
+        "fp": 13,
+        "fn": 3,
+        "tn": 5268,
+        "precision": 0.8194444444444444,
+        "recall": 0.9516129032258065,
+        "false_negative_rate": 0.04838709677419355,
+        "false_positive_rate": 0.002461654989585306
+      },
+      "any_fault": {
+        "tp": 600,
+        "fp": 57,
+        "fn": 26,
+        "tn": 4660,
+        "precision": 0.91324200913242,
+        "recall": 0.9584664536741214,
+        "false_negative_rate": 0.04153354632587859,
+        "false_positive_rate": 0.012083951664193343
+      }
+    },
+    "anomaly_score": {
+      "auc_fault_vs_normal": 0.9905081274243593,
+      "auc_isolation_forest_only": 0.8708347754468406,
+      "mean_score_normal": 0.06260728747060852,
+      "mean_score_fault": 0.6255893403838227
+    },
+    "event_level": {
+      "thermal": {
+        "sessions": 9,
+        "warned_before_cutoff_or_end": 9,
+        "never_warned": 0,
+        "warned_only_after_cutoff": 0,
+        "sessions_that_hit_cutoff": 7,
+        "median_lead_time_s": 260.0,
+        "min_lead_time_s": 172.0
+      },
+      "current": {
+        "sessions": 9,
+        "warned_before_cutoff_or_end": 7,
+        "never_warned": 0,
+        "warned_only_after_cutoff": 2,
+        "sessions_that_hit_cutoff": 6,
+        "median_lead_time_s": 25.5,
+        "min_lead_time_s": 14.0
+      },
+      "false_alarms": {
+        "thermal_warning": {
+          "episodes": 1,
+          "per_hour": 0.5164992826398852,
+          "sessions_with_alarm": 1,
+          "normal_sessions": 9
+        },
+        "current_warning": {
+          "episodes": 1,
+          "per_hour": 0.5164992826398852,
+          "sessions_with_alarm": 1,
+          "normal_sessions": 9
+        },
+        "sensor_dropout": {
+          "episodes": 0,
+          "per_hour": 0.0,
+          "sessions_with_alarm": 0,
+          "normal_sessions": 9
+        }
+      }
+    },
+    "n_windows": {
+      "train": 24745,
+      "val": 5004,
+      "test": 5343
+    },
+    "feature_importance_top10": {
+      "temp_slope30": 0.1367742005450395,
+      "temp_rise30": 0.11820546487250004,
+      "curr_absdiff_mean10": 0.09811702222285361,
+      "tail_invalid_any": 0.08750713568440394,
+      "curr_var10": 0.07782245869191498,
+      "curr_absdiff_max": 0.06003728659459194,
+      "miss_any10": 0.0521394132995937,
+      "temp_std5": 0.03781849643948422,
+      "curr_dev_max": 0.03753711487974402,
+      "curr_var30": 0.03404076307783317
+    }
+  },
+  "estimator": {
+    "windows": {
+      "train": 7211,
+      "test": 1336
+    },
+    "time_min": {
+      "mae_ml": 11.680137918364885,
+      "mae_naive_energy_over_power": 18.100049197272167,
+      "mape_ml": 0.2681717895656706,
+      "mape_naive": 0.3604780674978579,
+      "mean_true_min": 40.73411926147704
+    },
+    "energy_wh": {
+      "mae_ml": 0.04927222725458012,
+      "mae_naive": 0.05286454941255232,
+      "mape_ml": 0.1764595495145176,
+      "mape_naive": 0.1852414601000802
+    },
+    "cost": {
+      "currency": "INR",
+      "tariff_per_kwh": 8.0,
+      "mae_ml": 0.00039417781803664087,
+      "mean_true_cost": 0.006174894494274915
+    },
+    "soc_unknown_mode": {
+      "windows": 451,
+      "mae_time_min_ml": 33.4481708933499,
+      "mae_time_min_naive": 36.47326838822866
+    }
+  },
+  "onnx_exported": {
+    "anomaly_random_forest": "anomaly_random_forest.onnx",
+    "anomaly_isolation_forest": "anomaly_isolation_forest.onnx",
+    "charging_estimator": "charging_estimator.onnx"
+  },
+  "split_sessions": {
+    "train": 168,
+    "val": 36,
+    "test": 36
+  }
+}
