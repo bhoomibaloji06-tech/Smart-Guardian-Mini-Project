@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+httpx
+aiosqlite
+python-dotenv
+pydantic
+numpy
+scikit-learn
+joblib
+pytest
+pytest-asyncio
+websockets
