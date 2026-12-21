@@ -317,7 +317,10 @@ def train_estimator(df, split, seed=SEED):
     cost_hat = e_hat / 1000.0 * C.TARIFF_PER_KWH
     cost_true = te["y_energy_wh"].to_numpy() / 1000.0 * C.TARIFF_PER_KWH
     y_t, y_e = te["y_time_min"].to_numpy(), te["y_energy_wh"].to_numpy()
-    mape = lambda y, p: float(np.mean(np.abs(y - p) / np.maximum(y, 1e-6)))
+
+    def mape(y, p):
+        return float(np.mean(np.abs(y - p) / np.maximum(y, 1e-6)))
+
     sess_test = df[df.session_id.isin(split["test"])]
     metrics = {
         "windows": {"train": int(len(tr)), "test": int(len(te))},
