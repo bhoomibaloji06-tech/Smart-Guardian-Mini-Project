@@ -123,6 +123,7 @@ def predict(
             0.5 * (-anom["isolation_forest"].score_samples(X)[0] - lo) / max(p99 - lo, 1e-9), 0, 1
         )
     )
+    w = anom["score_weights"]
     score = float(
         np.clip(w["isolation"] * iso_n + w["random_forest"] * (1.0 - p.get(0, 0.0)), 0.0, 1.0)
     )
@@ -144,7 +145,6 @@ def predict(
     soc_v, soc_src = _resolve_soc(window, a, soc, cap, asm)
     t_min = cost = e_kwh = None
     notes = []
-    last = window[-1] if isinstance(window[-1], dict) else {}
     charging_now = bool(a["charging"][-1]) and not (
         a["overTemp"][-1] or a["overCurrent"][-1] or a["eStop"][-1]
     )

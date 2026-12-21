@@ -6,135 +6,78 @@ Single source of truth for JSON keys, units, REST endpoints, and WebSocket paylo
 
 ---
 
-## 1. Telemetry Schema
+## 1. Telemetry Schema (`GET /api/status` & `WS /ws/telemetry`)
 
-### Core Keys (Required)
+Matches `backend/app/schemas.py` (`Telemetry`), `ml/inference.py`, `frontend/src/useGuardian.js`, and `hardware/smart_guardian/smart_guardian.ino`.
 
-| Field      | Type    | Unit / Values    | Source       | Description                                                                                           |
-| ---------- | ------- | ---------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
-| `voltage`  | `float` | Volts (`V`)      | ESP32        | Bus voltage reading (e.g., `5.00`).                                                                   |
-| `current`  | `float` | Milliamps (`mA`) | ESP32        | Charge current reading (e.g., `450.0`).                                                               |
-| `power`    | `float` | Watts (`W`)      | ESP32        | Instantaneous power (`voltage * current / 1000`).                                                     |
-| `temp`     | `float` | Celsius (`°C`)   | ESP32        | DS18B20 temperature reading (e.g., `28.4`).                                                           |
-| `reed1`    | `bool`  | `true` / `false` | ESP32        | Reed switch #1 closed (magnet present).                                                               |
-| `reed2`    | `bool`  | `true` / `false` | ESP32        | Reed switch #2 closed (magnet present).                                                               |
-| `charging` | `bool`  | `true` / `false` | ESP32        | Active charging / interlock engaged state.                                                            |
-| `anomaly`  | `bool`  | `true` / `false` | Backend / ML | `true` when ML or safety threshold flags a fault. _(Defaults to `false` on ESP32 ingest if omitted.)_ |
+| Field         | Type           | Unit / Values          | Source | Description                                                   |
+| ------------- | -------------- | ---------------------- | ------ | ------------------------------------------------------------- |
+| `door`        | `bool`         | `true` / `false`       | ESP32  | Cabinet door reed switch closed (`REED_1_PIN`, GPIO 32).      |
+| `plug`        | `bool`         | `true` / `false`       | ESP32  | Charging gun/plug reed switch closed (`REED_2_PIN`, GPIO 33). |
+| `volt`        | `float`        | Volts (`V`)            | ESP32  | Bus voltage reading (`>= 0`, e.g., `5.02`).                   |
+| `curr`        | `float`        | Milliamps (`mA`)       | ESP32  | Charge current reading (`>= 0`, e.g., `340.5`).               |
+| `pwr`         | `float`        | Milliwatts (`mW`)      | ESP32  | Instantaneous power (`volt * curr`, `>= 0`).                  |
+| `energy`      | `float`        | Kilowatt-hours (`kWh`) | ESP32  | Cumulative energy counter (`>= 0`).                           |
+| `temp`        | `float`        | Celsius (`°C`)         | ESP32  | DS18B20 temperature reading (e.g., `26.5`).                   |
+| `overTemp`    | `bool`         | `true` / `false`       | ESP32  | `true` when `temp >= 38.0 °C`.                                |
+| `overCurrent` | `bool`         | `true` / `false`       | ESP32  | `true` when `curr >= 800.0 mA`.                               |
+| `eStop`       | `bool`         | `true` / `false`       | ESP32  | `true` when emergency stop is active.                         |
+| `charging`    | `bool`         | `true` / `false`       | ESP32  | Active charging / interlock engaged state.                    |
+| `servoLock`   | `bool \| null` | optional               | ESP32  | `true` when SG90 servo lock is engaged.                       |
 
-### Optional Keys
+### Safety Cutoff Thresholds
 
-| Field        | Type             | Format / Values | Source       | Description                                                                         |
-| ------------ | ---------------- | --------------- | ------------ | ----------------------------------------------------------------------------------- |
-| `timestamp`  | `string`         | ISO-8601 UTC    | Backend      | e.g., `"2026-12-21T09:30:00Z"`. Assigned on ingest if absent.                       |
-| `device_id`  | `string`         | Identifier      | ESP32        | e.g., `"esp32-charger-01"`.                                                         |
-| `fault_type` | `string \| null` | Label or `null` | Backend / ML | e.g., `null`, `"over_temp"`, `"over_current"`, `"tamper_open"`, `"sensor_anomaly"`. |
-| `confidence` | `float \| null`  | `0.0` - `1.0`   | ML           | Model confidence / normalized anomaly score.                                        |
-
----
-
-## 2. Endpoints & Payloads
-
-### `POST /api/telemetry` (ESP32 -> FastAPI)
-
-ESP32 sends a telemetry reading every 1-2 seconds.
-
-**Request Body:**
-
-```json
-{
-  "device_id": "esp32-charger-01",
-  "voltage": 5.0,
-  "current": 450.0,
-  "power": 2.25,
-  "temp": 28.4,
-  "reed1": true,
-  "reed2": true,
-  "charging": true,
-  "anomaly": false
-}
-```
-
-**Response (`200 OK` — FastAPI -> ESP32):**
-
-Allows the ESP32 to actuate the relay, servo lock, and buzzer based on backend/ML decisions without opening a separate WebSocket client.
-
-```json
-{
-  "status": "ok",
-  "allow_charging": true,
-  "anomaly": false,
-  "fault_type": null,
-  "confidence": 0.04,
-  "timestamp": "2026-12-21T09:30:00Z"
-}
-```
+- `TEMP_CUTOFF_C`: `38.0 °C`
+- `CURRENT_CUTOFF_MA`: `800.0 mA`
 
 ---
 
-### `WS /ws/telemetry` (FastAPI -> React Dashboard)
+## 2. ML Prediction Schema (`ml/inference.py`)
 
-Broadcasts every enriched reading in real time after ML scoring and SQLite persistence.
+Advisory only — hardware cutoffs always remain independent and authoritative.
 
-```json
-{
-  "timestamp": "2026-12-21T09:30:00Z",
-  "device_id": "esp32-charger-01",
-  "voltage": 5.0,
-  "current": 450.0,
-  "power": 2.25,
-  "temp": 28.4,
-  "reed1": true,
-  "reed2": true,
-  "charging": true,
-  "anomaly": false,
-  "fault_type": null,
-  "confidence": 0.04
-}
-```
+| Field                        | Type            | Range / Values     | Description                                                             |
+| ---------------------------- | --------------- | ------------------ | ----------------------------------------------------------------------- |
+| `anomaly_score`              | `float`         | `0.0` - `1.0`      | Combined IsolationForest + RandomForest score (higher = more abnormal). |
+| `thermal_warning`            | `bool`          | `true` / `false`   | Early thermal rise warning before `38 °C`.                              |
+| `current_warning`            | `bool`          | `true` / `false`   | Ripple/spike warning before/around `800 mA`.                            |
+| `sensor_dropout`             | `bool`          | `true` / `false`   | Invalid or frozen telemetry readings.                                   |
+| `estimated_time_to_full_min` | `int \| null`   | minutes or `null`  | Estimated minutes remaining while charging.                             |
+| `estimated_cost`             | `float \| null` | currency or `null` | Estimated session cost (default tariff INR).                            |
+| `ml_status`                  | `string`        | backend-added      | `"available"`, `"warming_up"`, or `"unavailable"`.                      |
 
 ---
 
-### `GET /api/history?limit=100` (React Dashboard -> FastAPI)
+## 3. ESP32 Firmware Endpoints (`http://192.168.4.1`, SoftAP `EV_Charger_AP`)
 
-Returns the most recent `limit` enriched telemetry records ordered newest-first (or oldest-first for charting — document any change here if adjusted).
+Backend polls the ESP32 directly when `USE_MOCK_ESP32=false`.
 
-```json
-[
-  {
-    "timestamp": "2026-12-21T09:30:00Z",
-    "device_id": "esp32-charger-01",
-    "voltage": 5.0,
-    "current": 450.0,
-    "power": 2.25,
-    "temp": 28.4,
-    "reed1": true,
-    "reed2": true,
-    "charging": true,
-    "anomaly": false,
-    "fault_type": null,
-    "confidence": 0.04
-  }
-]
-```
+- **`GET /api/status`** (alias: `GET /status`) — Returns the JSON `Telemetry` object above.
+- **`POST /api/estop`** — Toggles emergency stop on the ESP32, immediately forces relay OFF and unlocks the servo, and returns `{"eStop": true | false}`.
+- **`GET /`** — Built-in standalone HTML status page served by the ESP32.
+- **`GET /toggle`** — Legacy toggle for local `chargeEnabled`.
 
 ---
 
-### Legacy Standalone ESP32 Routes (Current SoftAP Mode)
+## 4. Backend Endpoints (`http://localhost:8000`)
 
-Until `smart_guardian.ino` is switched from SoftAP mode to Wi-Fi station mode, the ESP32 itself serves:
-
-- `GET /` — Built-in HTML status page
-- `GET /status` — Local JSON status (`charging`, `enabled`, `reed1`, `reed2`, `overTemp`, `temp`, `voltage`, `current`, `power`)
-- `GET /toggle` — Toggles `chargeEnabled`
+| Endpoint                  | Purpose                                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /`                   | Backend health check (`{"message": "...", "status": "online"}`).                                                                                        |
+| `GET /api/status`         | Latest validated `Telemetry` object (`503` if unavailable).                                                                                             |
+| `GET /api/sessions`       | Charging session history from SQLite.                                                                                                                   |
+| `GET /api/faults`         | Fault event log from SQLite.                                                                                                                            |
+| `POST /api/estop`         | Request body `{"active": true \| false}` — toggles ESP32 (or mock) E-Stop and verifies state.                                                           |
+| `POST /api/mock/scenario` | Request body `{"scenario": "..."}` (mock mode only: `NORMAL`, `THERMAL_RISE`, `CURRENT_SPIKE`, `DOOR_OPEN`, `GUN_REMOVED`, `E_STOP`, `SENSOR_DROPOUT`). |
+| `WS /ws/telemetry`        | Streams `{ "telemetry": {...}, "ml_prediction": {...}, "connection": { "hardware": "connected" \| "unavailable", "backend": "running" } }`.             |
 
 ---
 
-## 3. Local Networking & Integration Notes
+## 5. Local Networking
 
-- **Bind FastAPI on all interfaces** so the ESP32 can reach your laptop over Wi-Fi/hotspot:
+- **Mock mode (no hardware):** Keep `USE_MOCK_ESP32=true` in `backend/.env` and run:
   ```bash
-  uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+  uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
   ```
-- **ESP32 URL:** Set `BACKEND_TELEMETRY_URL` in `hardware/smart_guardian/secrets.h` to your laptop's LAN IP (e.g., `http://192.168.1.100:8000/api/telemetry`), not `localhost`.
-- **Frontend URL:** Use `http://localhost:8000` and `ws://localhost:8000/ws/telemetry` (enable CORS in FastAPI for Vite's dev origin).
-- **Hardware-free testing:** Any teammate can simulate the ESP32 by sending `POST /api/telemetry` with the JSON body above using `curl` or a Python script.
+- **Real ESP32 mode:** Connect your laptop to the ESP32 SoftAP (`EV_Charger_AP` / `12345678`), set `USE_MOCK_ESP32=false` and `ESP32_URL=http://192.168.4.1` in `backend/.env`, and restart `uvicorn`.
+- **Frontend:** Uses `VITE_API_BASE_URL=http://localhost:8000` and `VITE_WS_URL=ws://localhost:8000/ws/telemetry`.
