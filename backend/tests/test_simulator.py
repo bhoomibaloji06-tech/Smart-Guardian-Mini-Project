@@ -1,5 +1,4 @@
 import pytest
-
 from app.simulator import MockESP32
 
 

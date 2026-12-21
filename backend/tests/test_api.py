@@ -8,9 +8,8 @@ os.environ["POLL_INTERVAL"] = "0.05"
 os.environ["DATABASE_URL"] = os.path.join(_tmp, "test.db")
 
 import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-
 from app.main import app  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
 
 
 @pytest.fixture(scope="module")

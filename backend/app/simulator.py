@@ -77,13 +77,7 @@ class MockESP32:
         over_temp = temperature >= 38.0
         over_current = current >= 800.0
 
-        charging = (
-            door
-            and plug
-            and not over_temp
-            and not over_current
-            and not self.e_stop
-        )
+        charging = door and plug and not over_temp and not over_current and not self.e_stop
 
         if not charging:
             current = 0.0
