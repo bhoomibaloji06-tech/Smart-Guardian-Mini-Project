@@ -70,7 +70,12 @@ def _simulate_base(
     if hit is None:
         return None
     return dict(
-        i=np.array(I), v=np.array(V), temp=np.array(T), soc=np.array(SOC), e=np.array(E), hit=hit
+        i=np.array(current),
+        v=np.array(V),
+        temp=np.array(T),
+        soc=np.array(SOC),
+        e=np.array(E),
+        hit=hit,
     )
 
 
